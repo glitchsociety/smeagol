@@ -1,0 +1,14 @@
+{
+  "name": "smeagol",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable multi-profile, multi-platform social distribution skill grounded in verified 2026 platform ranking mechanics.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "audit": "node scripts/preflight-audit.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "platform": "instagram",
+  "surface": "reels",
+  "archetype": "short_video",
+  "hook": "1.5 million euros approved for the new sewer network in Contrada Monachella",
+  "hook_seconds": 1.2,
+  "aspect_ratio": "9:16",
+  "body": "Original narrated local news reel breaking down funding source, timeline, and affected streets.",
+  "original_asset": true,
+  "has_watermark": false,
+  "attacks_person": false,
+  "click_lie": false,
+  "target_signals": ["watch_time", "dm_send", "completion"],
+  "group_chat_pitch": "Finally funding for our street",
+  "primary_lane_match": true,
+  "outsider_readable": true,
+  "target_out_of_network": true,
+  "template_reuse_streak": 2
+}

@@ -1,0 +1,20 @@
+{
+  "platform": "instagram",
+  "surface": "carousel",
+  "archetype": "timely_stance",
+  "hook": "Hey guys today I want to talk about why this founder is clueless",
+  "body": "Comment YES if you agree and tag 3 friends!",
+  "aspect_ratio": "1:1",
+  "slide_count": 2,
+  "original_asset": false,
+  "materially_transformed": false,
+  "has_watermark": true,
+  "attacks_person": true,
+  "click_lie": true,
+  "target_signals": ["like"],
+  "group_chat_pitch": "Buy our new offer with discount code",
+  "primary_lane_match": false,
+  "outsider_readable": false,
+  "target_out_of_network": true,
+  "template_reuse_streak": 7
+}

@@ -1,0 +1,21 @@
+{
+  "platform": "x",
+  "surface": "for_you",
+  "archetype": "reference_guide",
+  "hook": "Six verified ranking mechanics inside X's December 2026 For You codebase",
+  "body": "Dense 6-page visual reference comparing live Rust weights, 48h AgeFilter cutoff, and author cold-start exploration.",
+  "original_asset": true,
+  "has_watermark": false,
+  "attacks_person": false,
+  "click_lie": false,
+  "target_signals": ["copy_link", "click_dwell", "dm_share", "quote"],
+  "group_chat_pitch": "Actual 2026 X weights straight from Rust",
+  "primary_lane_match": true,
+  "outsider_readable": true,
+  "target_out_of_network": true,
+  "expected_shelf_life_hours": 48,
+  "same_author_burst_count": 1,
+  "has_external_link_in_body": false,
+  "standalone_native_value": true,
+  "template_reuse_streak": 1
+}
