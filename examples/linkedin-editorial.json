@@ -1,0 +1,19 @@
+{
+  "platform": "linkedin",
+  "surface": "feed",
+  "archetype": "timely_stance",
+  "hook": "When an AI workflow breaks in production, the root cause is rarely the model",
+  "aspect_ratio": "1.91:1",
+  "body": "Three concrete human-control checks every team should enforce before giving an automated agent write access to production tools.",
+  "original_asset": true,
+  "has_watermark": false,
+  "attacks_person": false,
+  "click_lie": false,
+  "target_signals": ["dwell_time", "comment", "share"],
+  "group_chat_pitch": "Practical AI governance checklist for our team",
+  "primary_lane_match": true,
+  "outsider_readable": true,
+  "has_external_link_in_body": false,
+  "standalone_native_value": true,
+  "template_reuse_streak": 1
+}

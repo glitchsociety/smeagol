@@ -112,3 +112,13 @@ This reference records only mechanics verified directly against open-source plat
 
 - **Native video/Reels & multi-image digests** consistently outperform bare outbound-link posts in organic reach.
 - Primary organic expansion levers: watch time / completion on Reels & video digests, meaningful shares/comments, and local/community relevance without click-bait or engagement-bait phrasing.
+
+---
+
+## 6. LinkedIn (Feed, Document Carousels & Native Video)
+
+**Primary source:** LinkedIn Engineering: *Understanding dwell time to improve LinkedIn feed ranking* (`linkedin.com/blog/engineering/feed/understanding-feed-dwell-time`).
+
+- **On-feed dwell time is an explicit ranking signal:** LinkedIn Engineering models both **dwell time on the feed** (time spent reading/swiping without immediately scrolling past) and **dwell time after clicking** into a post or document. Fast scroll-past ("skip") acts as a negative implicit signal.
+- **Native formats win dwell depth:** Structured native text posts, multi-slide PDF/Document carousels, and native editorial visuals keep readers dwelling on-feed longer than bare outbound links.
+- **Avoid cross-platform copy-paste artifacts:** Never carry Instagram-only phrasing (*"link in bio"*) or engagement-bait prompts into LinkedIn copy.
