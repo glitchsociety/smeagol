@@ -2,7 +2,7 @@
 name: smeagol
 description: >-
   Plan, craft, audit, and optimize social media posts across X, Instagram
-  (Reels, Carousels, Feed, Stories), TikTok, YouTube Shorts, and Facebook for
+  (Reels, Carousels, Feed, Stories), TikTok, YouTube Shorts, Facebook, and LinkedIn for
   any brand or editorial profile using verified platform ranking mechanics. Use
   whenever designing a post, reel, carousel, thread, hook, caption, editorial
   mix, pre-publish quality audit, or post-publish performance review.
@@ -35,7 +35,8 @@ Before writing a single line of copy or laying out Frame 1, choose the target su
 | **Instagram — Stories** | Connected-audience closeness: viewing history, tap-through/hold, DM replies & reactions | Filler slides that trigger rapid tap-away or exit; Stories are connected-reach only (not an out-of-network discovery surface) |
 | **TikTok — For You** | Completion rate, watch time, rewatches, shares, comments, saves; initial test batch goes directly to **non-followers** | Fast swipe-away in first 1–2s, "Not Interested" / hide, recycled watermarked clips |
 | **YouTube Shorts** | **Viewed vs. Swiped Away** ("Engaged views"), Average Percentage Viewed / watch time, shares/likes/comments | Slow warm-up in seconds 0–2; no 30–90 min death gate (delayed breakouts over days/weeks are normal) |
-| **Facebook — Feed / Reels** | Native watch time/completion, shares, meaningful comments | Bare external links with no native value/context; engagement bait |
+| **Facebook — Feed / Reels** | Native watch time/completion, shares, meaningful comments | Bare external links with no native value/context; engagement bait; non-`9:16` Reels |
+| **LinkedIn — Feed / Document / Video** | On-feed **dwell time**, substantive comments/conversations, shares, saves | Bare outbound links with no native value; Instagram copy-paste (*"link in bio"*); engagement bait |
 
 ---
 
@@ -68,7 +69,7 @@ Pick the structure that fits the story **and** the profile's voice (`references/
 
 ### Step 4 — Run the Pre-Flight Audit Before Publishing
 
-Validate any draft post JSON using the bundled zero-dependency auditor:
+Validate any single draft JSON or multi-post batch JSON (`[...]` or `{ "drafts": [...] }`) using the bundled zero-dependency auditor:
 
 ```bash
 node scripts/preflight-audit.mjs --input /path/to/draft.json
@@ -86,6 +87,7 @@ Judge winners and build your profile's swipe file using **outlier multiples** an
 - **Instagram Reels:** average watch time / completion rate and **sends per reach** (for unconnected reach).
 - **Instagram Carousels:** **(saves + sends) / reach** and swipe-through retention.
 - **TikTok / YouTube Shorts:** **Viewed vs. Swiped Away** (Engaged views / shown in feed), average % viewed, and shares per 1,000 views.
+- **LinkedIn:** meaningful comments, saves/repost shares per 1,000 impressions, and follower conversion.
 
 ---
 

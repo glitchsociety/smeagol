@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PLATFORMS = new Set([
@@ -8,6 +9,7 @@ export const PLATFORMS = new Set([
   'tiktok',
   'youtube_shorts',
   'facebook',
+  'linkedin',
 ]);
 
 export const SURFACES_BY_PLATFORM = {
@@ -16,6 +18,7 @@ export const SURFACES_BY_PLATFORM = {
   tiktok: new Set(['for_you']),
   youtube_shorts: new Set(['shorts']),
   facebook: new Set(['feed', 'reels']),
+  linkedin: new Set(['feed', 'carousel', 'document', 'video']),
 };
 
 export const ARCHETYPES = new Set([
@@ -27,25 +30,28 @@ export const ARCHETYPES = new Set([
 ]);
 
 export const PLATFORM_HIGH_INTENT_SIGNALS = {
-  x: new Set(['copy_link', 'quote', 'reply', 'dm_share', 'click_dwell', 'follow']),
-  instagram: new Set(['watch_time', 'dm_send', 'save', 'reply', 'share', 'completion']),
+  x: new Set(['copy_link', 'quote', 'reply', 'dm_share', 'click_dwell', 'follow', 'retweet', 'share']),
+  instagram: new Set(['watch_time', 'dm_send', 'save', 'reply', 'dm_reply', 'share', 'completion', 'comment']),
   tiktok: new Set(['completion', 'rewatch', 'watch_time', 'share', 'comment', 'save']),
-  youtube_shorts: new Set(['engaged_view', 'completion', 'rewatch', 'watch_time', 'share']),
+  youtube_shorts: new Set(['engaged_view', 'completion', 'rewatch', 'watch_time', 'share', 'comment']),
   facebook: new Set(['watch_time', 'share', 'comment', 'completion']),
+  linkedin: new Set(['dwell_time', 'comment', 'share', 'save', 'follow', 'watch_time']),
 };
 
+const PASSIVE_SIGNALS = new Set(['like', 'likes', 'favorite', 'favorites']);
+
 const THROAT_CLEARING_PATTERNS = [
-  /^\s*(today\s+(i\s+want|we\s+are\s+going|let'?s)|in\s+this\s+(video|post|thread|reel)|hey\s+guys|welcome\s+back|here\s+is\s+a\s+quick\s+update)/i,
-  /^\s*(oggi\s+(vi\s+parlo|parliamo|voglio\s+parlarvi)|in\s+questo\s+(video|post|reel)|ciao\s+a\s+tutti|ecco\s+un\s+breve\s+aggiornamento)/i,
+  /^\s*(today\s+(i\s+want|we\s+are\s+going|let'?s)|in\s+this\s+(video|post|thread|reel|carousel)|hey\s+guys|welcome\s+back|here(?:'s|\s+is)\s+a\s+quick\s+(update|thread)|a\s+quick\s+thread\s+(on|about))/i,
+  /^\s*(oggi\s+(vi\s+parlo|parliamo|voglio\s+parlarvi)|in\s+questo\s+(video|post|reel|thread|carosello)|ciao\s+a\s+tutti|salve\s+a\s+tutti|buongiorno\s+a\s+tutti|ecco\s+un\s+breve\s+aggiornamento)/i,
 ];
 
 const ENGAGEMENT_BAIT_PATTERNS = [
   /\b(comment\s+["']?(yes|link|info|me)["']?|like\s+if\s+you\s+agree|repost\s+if\s+you\s+agree|tag\s+\d+\s+friends|follow\s+for\s+part\s+2\s+only)\b/i,
-  /\b(commenta\s+["']?(si|sì|link|info)["']?|metti\s+like\s+se\s+sei\s+d'?accordo|tagga\s+\d+\s+amici)\b/i,
+  /\b(commenta\s+(?:con\s+)?["']?(si|sì|link|info)["']?|scrivi\s+["']?(si|sì|link|info)["']?\s+nei\s+commenti|metti\s+like\s+se\s+sei\s+d'?accordo|lascia\s+un\s+like\s+se|condividi\s+se\s+sei\s+d'?accordo|tagga\s+\d+\s+amici|seguimi\s+per\s+la\s+parte\s+2)\b/i,
 ];
 
 const SELF_PROMO_PITCH_PATTERNS = [
-  /\b(buy\s+our|check\s+out\s+our\s+product|subscribe\s+now|our\s+new\s+offer|discount\s+code|compra\s+il\s+nostro|sconto)\b/i,
+  /\b(buy\s+our|buy\s+now|check\s+out\s+our\s+product|subscribe\s+now|our\s+new\s+offer|discount\s+code|compra\s+il\s+nostro|scopri\s+la\s+nostra\s+offerta|sconto)\b/i,
 ];
 
 function addFinding(findings, severity, code, message, fix) {
@@ -142,14 +148,24 @@ export function auditPost(draft) {
     }
   }
 
-  if (typeof draft.hook_seconds === 'number' && draft.hook_seconds > 2.0) {
-    addFinding(
-      findings,
-      'FAIL',
-      'HOOK_TOO_SLOW_SECONDS',
-      `Video hook takes ${draft.hook_seconds}s to land (must arrest scroll within <= 2.0s).`,
-      'Move the visual/verbal payoff into seconds 0.0-1.5 to prevent fast swipe-away.'
-    );
+  if (typeof draft.hook_seconds === 'number') {
+    if (!Number.isFinite(draft.hook_seconds) || draft.hook_seconds < 0) {
+      addFinding(
+        findings,
+        'WARN',
+        'INVALID_HOOK_SECONDS',
+        `Invalid hook_seconds value "${draft.hook_seconds}".`,
+        'Set hook_seconds to a non-negative number of seconds (target <= 2.0s).'
+      );
+    } else if (draft.hook_seconds > 2.0) {
+      addFinding(
+        findings,
+        'FAIL',
+        'HOOK_TOO_SLOW_SECONDS',
+        `Video hook takes ${draft.hook_seconds}s to land (must arrest scroll within <= 2.0s).`,
+        'Move the visual/verbal payoff into seconds 0.0-1.5 to prevent fast swipe-away.'
+      );
+    }
   }
 
   if (draft.has_watermark === true) {
@@ -230,7 +246,7 @@ export function auditPost(draft) {
         : 'Declare at least one high-intent target signal beyond passive likes.'
     );
   } else {
-    if (targetSignals.every((s) => s === 'like' || s === 'likes' || s === 'favorite')) {
+    if (targetSignals.every((s) => PASSIVE_SIGNALS.has(s))) {
       addFinding(
         findings,
         'WARN',
@@ -258,6 +274,22 @@ export function auditPost(draft) {
         'YouTube Shorts does not rank primarily on a bookmark button.',
         'Optimize for engaged_view (Viewed vs. Swiped Away), completion/rewatch, and share.'
       );
+    }
+    if (validPlatformSignals) {
+      const unknownSignals = targetSignals.filter((s) => {
+        if (validPlatformSignals.has(s) || PASSIVE_SIGNALS.has(s)) return false;
+        if (s === 'bookmark' && (platform === 'x' || platform === 'youtube_shorts')) return false;
+        return true;
+      });
+      if (unknownSignals.length > 0) {
+        addFinding(
+          findings,
+          'WARN',
+          'UNRECOGNIZED_TARGET_SIGNAL',
+          `Unrecognized or off-platform target signal(s) for "${platform}": ${unknownSignals.join(', ')}.`,
+          `Use verified high-intent signals for ${platform}: ${[...validPlatformSignals].join(', ')}.`
+        );
+      }
     }
   }
 
@@ -414,14 +446,55 @@ export function auditPost(draft) {
     }
   }
 
-  if (platform === 'facebook' && draft.has_external_link_in_body === true && draft.standalone_native_value !== true) {
-    addFinding(
-      findings,
-      'WARN',
-      'FB_BARE_LINK_DROP',
-      'Bare external link posts on Facebook underperform native video, Reels, and self-contained digests.',
-      'Deliver native media/summary in-post and keep external URLs secondary.'
-    );
+  if (platform === 'facebook') {
+    if (surface === 'reels' && draft.aspect_ratio && draft.aspect_ratio !== '9:16') {
+      addFinding(
+        findings,
+        'FAIL',
+        'FB_REELS_VERTICAL_ASPECT_REQUIRED',
+        `Facebook reels require vertical 9:16 framing, got "${draft.aspect_ratio}".`,
+        'Render Facebook Reels at 9:16 (1080x1920) respecting UI safe zones.'
+      );
+    }
+    if (draft.has_external_link_in_body === true && draft.standalone_native_value !== true) {
+      addFinding(
+        findings,
+        'WARN',
+        'FB_BARE_LINK_DROP',
+        'Bare external link posts on Facebook underperform native video, Reels, and self-contained digests.',
+        'Deliver native media/summary in-post and keep external URLs secondary.'
+      );
+    }
+  }
+
+  if (platform === 'linkedin') {
+    if (/\blink\s+in\s+bio\b/i.test(combinedText)) {
+      addFinding(
+        findings,
+        'FAIL',
+        'LI_LINK_IN_BIO_ARTIFACT',
+        'LinkedIn copy contains Instagram-only phrasing ("link in bio").',
+        'Adapt copy natively for LinkedIn and remove Instagram-specific CTA phrasing.'
+      );
+    }
+    if ((surface === 'carousel' || surface === 'document') && typeof draft.slide_count === 'number' && draft.slide_count < 3) {
+      addFinding(
+        findings,
+        'WARN',
+        'LI_DOCUMENT_TOO_SHORT',
+        `LinkedIn ${surface} has only ${draft.slide_count} slides; under-utilizes on-feed dwell depth.`,
+        'Use 5-8 structured slides for a LinkedIn document/carousel, or switch surface to single feed post.'
+      );
+    }
+    if (draft.has_external_link_in_body === true && draft.standalone_native_value !== true) {
+      addFinding(
+        findings,
+        'WARN',
+        'LI_BARE_LINK_DROP',
+        'External link in LinkedIn post without standalone native value cuts on-feed dwell time.',
+        'Deliver complete standalone insight natively in the post or document before linking out.'
+      );
+    }
   }
 
   const summary = {
@@ -438,6 +511,71 @@ export function auditPost(draft) {
     archetype,
     summary,
     findings,
+  };
+}
+
+export function auditBatch(drafts) {
+  if (!Array.isArray(drafts) || drafts.length === 0) {
+    return {
+      mode: 'batch',
+      status: 'FAIL',
+      total: 0,
+      passed: 0,
+      warned: 0,
+      failed: 0,
+      summary: { fail: 1, warn: 0, info: 0 },
+      results: [
+        {
+          index: 0,
+          id: null,
+          status: 'FAIL',
+          summary: { fail: 1, warn: 0, info: 0 },
+          findings: [
+            {
+              severity: 'FAIL',
+              code: 'INVALID_BATCH',
+              message: 'Batch payload must be a non-empty array of draft objects.',
+              fix: 'Provide a JSON array of draft objects or { "drafts": [ ... ] }.',
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  const results = drafts.map((draft, index) => {
+    const id =
+      draft && typeof draft === 'object' && !Array.isArray(draft)
+        ? (typeof draft.id === 'string' && draft.id.trim()) ||
+          (typeof draft.key === 'string' && draft.key.trim()) ||
+          null
+        : null;
+    return {
+      index,
+      id,
+      ...auditPost(draft),
+    };
+  });
+
+  const passed = results.filter((r) => r.status === 'PASS').length;
+  const warned = results.filter((r) => r.status === 'WARN').length;
+  const failed = results.filter((r) => r.status === 'FAIL').length;
+  const summary = {
+    fail: results.reduce((acc, r) => acc + r.summary.fail, 0),
+    warn: results.reduce((acc, r) => acc + r.summary.warn, 0),
+    info: results.reduce((acc, r) => acc + r.summary.info, 0),
+  };
+  const status = failed > 0 ? 'FAIL' : warned > 0 ? 'WARN' : 'PASS';
+
+  return {
+    mode: 'batch',
+    status,
+    total: results.length,
+    passed,
+    warned,
+    failed,
+    summary,
+    results,
   };
 }
 
@@ -461,6 +599,27 @@ function parseArgs(argv) {
 }
 
 function formatTextReport(result) {
+  if (result.mode === 'batch') {
+    const lines = [
+      `Batch Status: ${result.status} (${result.total} drafts: ${result.passed} PASS, ${result.warned} WARN, ${result.failed} FAIL · ${result.summary.fail} FAIL findings, ${result.summary.warn} WARN findings)`,
+    ];
+    for (const item of result.results) {
+      const label = item.id ? `#${item.index + 1} (${item.id})` : `#${item.index + 1}`;
+      lines.push(
+        `\n[${label}] ${item.status} — ${item.platform || 'unknown'}/${item.surface || 'unknown'} · archetype=${item.archetype || 'unset'} (${item.summary.fail} FAIL, ${item.summary.warn} WARN)`
+      );
+      if (item.findings.length === 0) {
+        lines.push('  All pre-flight checks passed.');
+      } else {
+        for (const f of item.findings) {
+          lines.push(`  - [${f.severity}] ${f.code}: ${f.message}`);
+          lines.push(`    Fix: ${f.fix}`);
+        }
+      }
+    }
+    return lines.join('\n');
+  }
+
   const lines = [
     `Status: ${result.status} (${result.summary.fail} FAIL, ${result.summary.warn} WARN)`,
     `Target: ${result.platform || 'unknown'}/${result.surface || 'unknown'} · archetype=${result.archetype || 'unset'}`,
@@ -487,7 +646,7 @@ function main() {
 
   if (opts.help) {
     console.log(
-      'Usage: node scripts/preflight-audit.mjs --input <draft.json> [--json] [--strict]'
+      'Usage: node scripts/preflight-audit.mjs --input <draft-or-batch.json> [--json] [--strict]'
     );
     process.exit(0);
   }
@@ -500,15 +659,20 @@ function main() {
     process.exit(2);
   }
 
-  let draft;
+  let parsed;
   try {
-    draft = JSON.parse(raw);
+    parsed = JSON.parse(raw);
   } catch (err) {
     console.error(`Invalid JSON input: ${err.message}`);
     process.exit(2);
   }
 
-  const result = auditPost(draft);
+  const result = Array.isArray(parsed)
+    ? auditBatch(parsed)
+    : parsed && typeof parsed === 'object' && Array.isArray(parsed.drafts)
+      ? auditBatch(parsed.drafts)
+      : auditPost(parsed);
+
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -520,6 +684,15 @@ function main() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(resolve(process.argv[1]));
+  } catch {
+    return fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  }
+}
+
+if (isMainModule()) {
   main();
 }
